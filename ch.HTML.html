@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神秘宝藏探险</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .title {
+            color: #d4af37;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .map-container {
+            position: relative;
+            height: 300px;
+            background: #8B4513;
+            border: 10px solid #654321;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .character {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            transition: all 2s ease-in-out;
+            z-index: 10;
+        }
+
+        .location {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            opacity: 0.7;
+        }
+
+        .library { background: #3498db; top: 50px; left: 100px; }
+        .temple { background: #e74c3c; top: 150px; left: 300px; }
+        .cave { background: #9b59b6; top: 80px; left: 500px; }
+        .treasure { background: #f1c40f; top: 200px; left: 400px; }
+
+        .game-log {
+            height: 200px;
+            overflow-y: auto;
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: left;
+            margin: 20px 0;
+        }
+
+        .log-entry {
+            margin: 10px 0;
+            padding: 8px;
+            border-radius: 5px;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .clue { background: #3498db; }
+        .success { background: #27ae60; }
+        .warning { background: #f39c12; }
+        .error { background: #e74c3c; }
+        .gem { background: #9b59b6; }
+        .treasure { background: #f1c40f; color: #2c3e50; }
+
+        .controls {
+            margin: 20px 0;
+        }
+
+        button {
+            background: linear-gradient(45deg, #d4af37, #f1c40f);
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+        }
+
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="title">🏴‍☠️ 神秘宝藏探险 🗺️</h1>
+        
+        <div class="map-container">
+            <div class="location library">📚 图书馆</div>
+            <div class="location temple">🏛️ 神庙</div>
+            <div class="location cave">🕳️ 洞穴</div>
+            <div class="location treasure">💎 宝藏</div>
+            <div class="character" id="explorer">🧝</div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+            <div>探险进度: <span id="progress-text">0%</span></div>
+        </div>
+
+        <div class="game-log" id="game-log"></div>
+
+        <div class="controls">
+            <button onclick="startAdventure()" id="start-btn">开始探险</button>
+            <button onclick="resetGame()" id="reset-btn">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        class TreasureMap {
+            static async getInitialClue() {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                return "在古老的图书馆里找到了第一个线索：'月光下的石像指向真理之路'";
+            }
+
+            static async decodeAncientScript(clue) {
+                if (!clue) throw new Error("没有线索可以解码!");
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                return "解码成功!线索指向：'在瀑布后的洞穴中寻找三颗宝石'";
+            }
+
+            static async findGemstones(location) {
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                const gems = ['红宝石', '蓝宝石', '绿宝石'];
+                const random = Math.random();
+                if (random < 0.3) throw new Error("洞穴坍塌了!需要重新探索");
+                return `找到了 ${gems[Math.floor(Math.random() * gems.length)]}!`;
+            }
+
+            static async solvePuzzle(gems) {
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                if (!gems || gems.length === 0) throw new Error("需要宝石来解开谜题");
+                return "谜题解开!石门缓缓打开，露出金光闪闪的宝箱";
+            }
+
+            static async openTreasureBox() {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                const treasures = ['古代王冠', '魔法宝剑', '无尽的钱袋', '智慧之书'];
+                return `恭喜!你找到了传说中的${treasures[Math.floor(Math.random() * treasures.length)]}!`;
+            }
+
+            static async encounterGuardian() {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                const outcomes = ['成功躲过守卫', '用智慧说服了守卫', '与守卫成为朋友'];
+                return outcomes[Math.floor(Math.random() * outcomes.length)];
+            }
+        }
+
+        let currentStep = 0;
+        const totalSteps = 6;
+
+        function updateProgress() {
+            currentStep++;
+            const progress = (currentStep / totalSteps) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+            document.getElementById('progress-text').textContent = Math.round(progress) + '%';
+        }
+
+        function updateGameLog(message, type = 'info') {
+            const log = document.getElementById('game-log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function moveCharacter(location) {
+            const explorer = document.getElementById('explorer');
+            const target = document.querySelector(`.${location}`);
+            
+            const targetRect = target.getBoundingClientRect();
+            const containerRect = document.querySelector('.map-container').getBoundingClientRect();
+            
+            const x = targetRect.left - containerRect.left + targetRect.width / 2 - 15;
+            const y = targetRect.top - containerRect.top + targetRect.height / 2 - 15;
+            
+            explorer.style.left = x + 'px';
+            explorer.style.top = y + 'px';
+        }
+
+        async function startAdventure() {
+            document.getElementById('start-btn').disabled = true;
+            updateGameLog('探险开始!', 'success');
+            
+            try {
+                // 第一步：获取线索
+                moveCharacter('library');
+                const clue = await TreasureMap.getInitialClue();
+                updateGameLog(clue, 'clue');
+                updateProgress();
+
+                // 第二步：解码线索
+                moveCharacter('temple');
+                const location = await TreasureMap.decodeAncientScript(clue);
+                updateGameLog(location, 'success');
+                updateProgress();
+
+                // 第三步：遭遇守卫
+                updateGameLog("遇到了洞穴守卫...", 'warning');
+                const guardianResult = await TreasureMap.encounterGuardian();
+                updateGameLog(`守卫遭遇结果: ${guardianResult}`, 'success');
+                updateProgress();
+
+                // 第四步：寻找宝石
+                moveCharacter('cave');
+                const gems = [];
+                for (let i = 0; i < 3; i++) {
+                    const gem = await TreasureMap.findGemstones(location);
+                    updateGameLog(`${i+1}. ${gem}`, 'gem');
+                    gems.push(gem);
+                }
+                updateProgress();
+
+                // 第五步：解开谜题
+                const puzzleResult = await TreasureMap.solvePuzzle(gems);
+                updateGameLog(puzzleResult, 'success');
+                updateProgress();
+
+                // 第六步：打开宝箱
+                moveCharacter('treasure');
+                const treasure = await TreasureMap.openTreasureBox();
+                updateGameLog(treasure, 'treasure');
+                updateProgress();
+
+                updateGameLog('🎉 探险圆满成功! 🎉', 'success');
+                document.getElementById('explorer').classList.add('pulse');
+
+            } catch (error) {
+                updateGameLog(`❌ 探险失败: ${error.message}`, 'error');
+                document.getElementById('start-btn').disabled = false;
+            }
+        }
+
+        function resetGame() {
+            currentStep = 0;
+            document.getElementById('progress').style.width = '0%';
+            document.getElementById('progress-text').textContent = '0%';
+            document.getElementById('game-log').innerHTML = '';
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('explorer').classList.remove('pulse');
+            moveCharacter('library');
+            updateGameLog('游戏已重置，准备开始新的探险!', 'info');
+        }
+
+        // 初始化游戏
+        window.onload = function() {
+            moveCharacter('library');
+            updateGameLog('欢迎来到神秘宝藏探险游戏!', 'info');
+            updateGameLog('点击"开始探险"按钮开始你的冒险...', 'info');
+        };
+    </script>
+</body>
+</html>
